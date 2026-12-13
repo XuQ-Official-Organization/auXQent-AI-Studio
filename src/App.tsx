@@ -1,240 +1,87 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, ArrowUp, AudioLines, BookOpen, Check, ChevronDown,
-  ChevronRight, CircleHelp, Code2, Compass, Copy, FileText,
-  FolderOpen, Globe2, Layers3, Library, Menu, MessageSquare, MessageSquarePlus,
-  MoreHorizontal, Paperclip, PanelLeftClose, Plus, Search, Settings2, Shield,
-  SlidersHorizontal, Sparkles, SquarePen, Trash2, X
+  Activity, ArrowUp, AudioLines, BookImage, BookOpen, Check, ChevronDown, ChevronRight,
+  CircleHelp, Code2, Command, Copy, FileText, Folder, FolderOpen, Image, Layers3,
+  Library, Lock, Menu, MessageSquare, Mic, MoreHorizontal, Paperclip, PanelLeftClose,
+  Plus, Search, Settings, Share2, SlidersHorizontal, Sparkles, SquarePen, Trash2,
+  X, Camera, Plug, Zap, Pin, FolderPlus, ScanSearch, CalendarClock, Palette, AudioWaveform
 } from "lucide-react";
 
-type Message = { id: number; role: "user" | "assistant"; text: string };
-type Chat = { id: number; title: string; messages: Message[] };
-type Page = "chat" | "discover" | "library" | "settings";
-type Mode = "Auto" | "Reasoning" | "Research" | "Fast";
-
-const models = [
-  { name: "AétherX", provider: "XûQ Intelligence", detail: "The native aûXQént model family", mark: "A", tone: "violet", state: "Preview" },
-  { name: "GPT family", provider: "OpenAI", detail: "General-purpose and multimodal models", mark: "G", tone: "green", state: "Not connected" },
-  { name: "Claude family", provider: "Anthropic", detail: "Writing, analysis, and long-context work", mark: "C", tone: "amber", state: "Not connected" },
-  { name: "Gemini family", provider: "Google", detail: "Multimodal and connected workflows", mark: "✦", tone: "blue", state: "Not connected" },
-  { name: "Kimi family", provider: "Moonshot AI", detail: "Research and document workflows", mark: "K", tone: "cyan", state: "Not connected" },
-  { name: "DeepSeek family", provider: "DeepSeek", detail: "Technical and reasoning workflows", mark: "D", tone: "indigo", state: "Not connected" }
+type Message={id:number;role:"user"|"assistant";text:string};
+type Chat={id:number;title:string;messages:Message[];pinned?:boolean;locked?:boolean;project?:string};
+type Page="chat"|"images"|"library"|"customize"|"projects"|"scheduled"|"plugins"|"settings";
+type Mode="Chat"|"Task"|"Code"|"Automation";
+type Effort="Low"|"Medium"|"High"|"Extra"|"Max"|"Ultra";
+const models=[
+ {name:"AétherX",vendor:"XûQ Intelligence",description:"The native model built for the aûXQént ecosystem.",status:"Preview",mark:"AX"},
+ {name:"GPT family",vendor:"OpenAI",description:"Versatile reasoning, writing, and multimodal models.",status:"Not connected",mark:"◉"},
+ {name:"Claude family",vendor:"Anthropic",description:"Careful analysis, long-form writing, and coding.",status:"Not connected",mark:"✳"},
+ {name:"Gemini family",vendor:"Google",description:"Multimodal understanding and connected workflows.",status:"Not connected",mark:"✦"},
+ {name:"Kimi family",vendor:"Moonshot AI",description:"Long-context research and document workflows.",status:"Not connected",mark:"K"},
+ {name:"DeepSeek family",vendor:"DeepSeek",description:"Technical reasoning, mathematics, and code.",status:"Not connected",mark:"D"}
 ];
-
-const starters = [
-  { icon: Compass, title: "Research a topic", description: "Explore a subject and organize the key findings.", prompt: "Help me research a topic and organize the key findings." },
-  { icon: SquarePen, title: "Write something", description: "Draft, rewrite, or sharpen an idea.", prompt: "Help me draft and improve a piece of writing." },
-  { icon: Code2, title: "Build with code", description: "Think through a technical problem or project.", prompt: "Help me plan and solve a technical project." },
-  { icon: FileText, title: "Understand a file", description: "Prepare to summarize or analyze a document.", prompt: "I want to analyze a document. Help me plan the review." }
+const efforts:Effort[]=["Low","Medium","High","Extra","Max","Ultra"];
+const modes:{name:Mode;icon:any;hint:string}[]=[
+ {name:"Chat",icon:MessageSquare,hint:"Natural conversation"},
+ {name:"Task",icon:Check,hint:"Plan and complete work"},
+ {name:"Code",icon:Code2,hint:"Build and debug"},
+ {name:"Automation",icon:Zap,hint:"Design workflows"}
 ];
-
-const initialChats: Chat[] = [
-  { id: 1, title: "Welcome to aûXQént", messages: [] },
-  { id: 2, title: "Ideas and planning", messages: [] }
+const initial:Chat[]=[{id:1,title:"Welcome to aûXQént",messages:[]}];
+const pageItems:{page:Page;label:string;icon:any}[]=[
+ {page:"images",label:"Images",icon:Image},{page:"library",label:"Library",icon:Library},
+ {page:"customize",label:"Customize",icon:Palette},{page:"projects",label:"Projects",icon:Folder},
+ {page:"scheduled",label:"Scheduled",icon:CalendarClock},{page:"plugins",label:"Plugins",icon:Plug}
 ];
-
-export default function App() {
-  const [chats, setChats] = useState<Chat[]>(initialChats);
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [draft, setDraft] = useState("");
-  const [model, setModel] = useState("AétherX");
-  const [modelOpen, setModelOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("Auto");
-  const [modeOpen, setModeOpen] = useState(false);
-  const [page, setPage] = useState<Page>("chat");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState("General");
-  const [toast, setToast] = useState("");
-  const [chatMenu, setChatMenu] = useState<number | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const modelRef = useRef<HTMLDivElement>(null);
-  const modeRef = useRef<HTMLDivElement>(null);
-  const toolsRef = useRef<HTMLDivElement>(null);
-
-  const activeChat = chats.find(chat => chat.id === activeId);
-  const selectedModel = models.find(item => item.name === model) ?? models[0];
-  const visibleChats = useMemo(() => chats.filter(chat => chat.title.toLowerCase().includes(query.toLowerCase())), [chats, query]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault(); setSearchOpen(true); setPage("chat");
-      }
-      if (event.key === "Escape") {
-        setModelOpen(false); setModeOpen(false); setToolsOpen(false);
-        setSidebarOpen(false); setChatMenu(null);
-      }
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (modelRef.current && !modelRef.current.contains(target)) setModelOpen(false);
-      if (modeRef.current && !modeRef.current.contains(target)) setModeOpen(false);
-      if (toolsRef.current && !toolsRef.current.contains(target)) setToolsOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => { window.removeEventListener("keydown", onKeyDown); document.removeEventListener("pointerdown", onPointerDown); };
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(""), 2400);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  function newChat() {
-    setActiveId(null); setDraft(""); setPage("chat"); setSidebarOpen(false); setChatMenu(null);
-    window.setTimeout(() => textareaRef.current?.focus(), 0);
-  }
-
-  function sendMessage(value = draft) {
-    const text = value.trim();
-    if (!text) return;
-    const id = activeId ?? Date.now();
-    const title = text.length > 34 ? text.slice(0, 34) + "…" : text;
-    const userMessage: Message = { id: Date.now(), role: "user", text };
-    const assistantMessage: Message = {
-      id: Date.now() + 1, role: "assistant",
-      text: "This is the aûXQént AI Studio frontend preview. Your message is shown here to demonstrate the conversation experience, but it has not been sent to an AI model. Connect a backend and an authorized provider to enable real responses."
-    };
-    setChats(current => {
-      const existing = current.find(chat => chat.id === id);
-      if (existing) return current.map(chat => chat.id === id ? { ...chat, title: chat.messages.length ? chat.title : title, messages: [...chat.messages, userMessage, assistantMessage] } : chat);
-      return [{ id, title, messages: [userMessage, assistantMessage] }, ...current];
-    });
-    setActiveId(id); setDraft(""); setPage("chat"); setSidebarOpen(false);
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
-  }
-
-  async function copyText(text: string) {
-    try { await navigator.clipboard.writeText(text); setToast("Copied to clipboard"); }
-    catch { setToast("Clipboard access is unavailable in this browser"); }
-  }
-
-  function deleteChat(id: number) {
-    setChats(current => current.filter(chat => chat.id !== id));
-    if (activeId === id) setActiveId(null);
-    setChatMenu(null); setToast("Conversation removed from this session");
-  }
-
-  const navItems = [
-    { id: "chat" as Page, label: "Chat", icon: MessageSquare },
-    { id: "discover" as Page, label: "Discover", icon: Compass },
-    { id: "library" as Page, label: "Library", icon: Library }
-  ];
-
-  return (
-    <div className={`studio-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
-      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
-        <div className="brand-row">
-          <div className="brand-mark">û</div>
-          <div className="brand-name">aûXQént <span>AI Studio</span></div>
-          <button className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar"><X size={17}/></button>
-        </div>
-        <button className="new-chat" onClick={newChat}><MessageSquarePlus size={17}/><span>New chat</span><kbd>⌘ K</kbd></button>
-        <button className={`side-action ${searchOpen ? "active" : ""}`} onClick={() => { setSearchOpen(v => !v); setPage("chat"); }} aria-expanded={searchOpen}><Search size={16}/> Search chats <kbd className="side-shortcut">⌘ K</kbd></button>
-        {searchOpen && <div className="search-box"><Search size={14}/><input autoFocus aria-label="Search conversations" placeholder="Find a conversation…" value={query} onChange={e => setQuery(e.target.value)}/><button onClick={() => {setSearchOpen(false);setQuery("");}} aria-label="Close search"><X size={14}/></button></div>}
-        <div className="side-label">WORKSPACE</div>
-        {navItems.map(item => <button key={item.id} className={`side-action ${page === item.id ? "active" : ""}`} onClick={() => {setPage(item.id);setSidebarOpen(false);setChatMenu(null);}}><item.icon size={16}/>{item.label}{item.id === "chat" && <span className="nav-count">{chats.length}</span>}</button>)}
-        <div className="history-heading"><span>RECENT</span><span className="history-count">{visibleChats.length}</span></div>
-        <div className="chat-list">
-          {visibleChats.map(chat => <div className="history-wrap" key={chat.id}>
-            <button className={`history-item ${activeId === chat.id && page === "chat" ? "selected" : ""}`} onClick={() => {setActiveId(chat.id);setPage("chat");setSidebarOpen(false);setChatMenu(null);}}>
-              <MessageSquare size={14}/><span>{chat.title}</span>
-            </button>
-            <button className="history-more" aria-label={`Options for ${chat.title}`} onClick={() => setChatMenu(chatMenu === chat.id ? null : chat.id)}><MoreHorizontal size={15}/></button>
-            {chatMenu === chat.id && <div className="chat-context-menu"><button onClick={() => deleteChat(chat.id)}><Trash2 size={13}/> Delete chat</button></div>}
-          </div>)}
-          {visibleChats.length === 0 && <div className="empty-search">No matching conversations</div>}
-        </div>
-        <div className="sidebar-bottom">
-          <div className="workspace-card"><div className="workspace-card-icon"><Sparkles size={16}/></div><div><strong>One space. Every model.</strong><p>Your unified AI workspace.</p></div></div>
-          <button className="profile-row" onClick={() => {setPage("settings");setSettingsTab("Account");setSidebarOpen(false);}}>
-            <div className="avatar">X</div><div className="profile-copy"><strong>Personal workspace</strong><span>Preview environment</span></div><MoreHorizontal size={17}/>
-          </button>
-        </div>
-      </aside>
-
-      {sidebarOpen && <button className="mobile-scrim" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"/>}
-      <main className="main-panel">
-        <header className="topbar">
-          <div className="top-left">
-            <button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={19}/></button>
-            <button className="icon-button desktop-collapse" onClick={() => setSidebarCollapsed(v => !v)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}><PanelLeftClose size={17}/></button>
-            <div className="breadcrumb"><span>aûXQént</span><ChevronRight size={12}/><strong>{page === "chat" ? (activeChat?.title ?? "New chat") : page === "discover" ? "Discover AI" : page === "library" ? "Library" : "Settings"}</strong></div>
-          </div>
-          <div className="top-actions">
-            <div className="preview-badge"><span/> Preview</div>
-            <button className={`icon-button top-settings ${page === "settings" ? "selected" : ""}`} onClick={() => {setPage("settings");setSidebarOpen(false);}} aria-label="Open settings"><Settings2 size={18}/></button>
-          </div>
-        </header>
-
-        {page === "chat" && <section className={`conversation ${activeChat?.messages.length ? "has-messages" : ""}`}>
-          {!activeChat?.messages.length ? <div className="welcome">
-            <div className="welcome-mark"><div className="welcome-mark-core">û</div><span className="mark-star star-a">✦</span><span className="mark-star star-b">✧</span></div>
-            <div className="eyebrow"><span/> YOUR UNIFIED AI WORKSPACE</div>
-            <h1>One space for<br/><em>what's next.</em></h1>
-            <p className="welcome-subtitle">Think clearly. Explore deeply. Create boldly.<br className="desktop-break"/> Choose a model and make something happen.</p>
-            <div className="quick-actions">{starters.map(item => <button className="quick-card" key={item.title} onClick={() => sendMessage(item.prompt)}><span className="quick-icon"><item.icon size={17}/></span><span className="quick-copy"><strong>{item.title}</strong><small>{item.description}</small></span><ArrowUp size={14}/></button>)}</div>
-            <div className="model-strip"><span>BUILT FOR MULTIPLE MODELS</span><div>{models.slice(0,5).map(item => <span className={`mini-model ${item.tone}`} key={item.name} title={item.name}>{item.mark}</span>)}</div><button onClick={() => setPage("discover")}>Explore models <ChevronRight size={12}/></button></div>
-          </div> : <div className="message-thread">
-            <div className="thread-toolbar"><div><span className="thread-dot"/>{activeChat.title}</div><button className="subtle-button" onClick={() => copyText(activeChat.messages.map(m => `${m.role === "user" ? "You" : "aûXQént"}: ${m.text}`).join("\n\n"))}><Copy size={13}/> Copy conversation</button></div>
-            {activeChat.messages.map(message => <div className={`message-row ${message.role}`} key={message.id}>
-              {message.role === "assistant" ? <div className="assistant-avatar">û</div> : <div className="user-avatar">Y</div>}
-              <div className="message-content"><div className="message-author">{message.role === "assistant" ? "aûXQént" : "You"}{message.role === "assistant" && <span className="message-model">{model}</span>}</div><p>{message.text}</p>{message.role === "assistant" && <div className="message-actions"><button onClick={() => copyText(message.text)} aria-label="Copy response"><Copy size={13}/></button><span className="preview-note">Preview response</span></div>}</div>
-            </div>)}
-          </div>}
-        </section>}
-
-        {page === "discover" && <section className="page-scroll"><div className="page-heading"><div className="eyebrow"><span/> MODEL ECOSYSTEM</div><h1>Discover <em>intelligence.</em></h1><p>One workspace, multiple model families. Choose the right intelligence for the work ahead.</p></div>
-          <div className="discover-feature"><div className="discover-feature-mark">✦</div><div><span className="feature-kicker">THE UNIFIED MODEL LAYER</span><h2>Different strengths. One experience.</h2><p>Explore model families and their intended strengths. Provider connections are not enabled in this preview.</p></div><span className="feature-tag">Preview</span></div>
-          <div className="section-title-row"><h2>Model families</h2><span>{models.length} listed</span></div>
-          <div className="model-grid">{models.map(item => <article className="model-card" key={item.name}><div className="model-card-top"><div className={`model-brand ${item.tone}`}>{item.mark}</div><span className={item.name === "AétherX" ? "state-preview" : "state-offline"}>{item.state}</span></div><h3>{item.name}</h3><div className="model-provider">{item.provider}</div><p>{item.detail}</p><button onClick={() => {setModel(item.name);setPage("chat");setToast(item.name === "AétherX" ? "AétherX selected · preview only" : `${item.name} selected · provider not connected`);}}>Select model <ChevronRight size={13}/></button></article>)}</div>
-          <div className="honesty-note"><Shield size={15}/><span>Model selection is a frontend control only. Real inference requires a separately configured backend and provider authorization.</span></div>
-        </section>}
-
-        {page === "library" && <section className="page-scroll library-page"><div className="page-heading"><div className="eyebrow"><span/> YOUR KNOWLEDGE SPACE</div><h1>Your <em>library.</em></h1><p>A future home for files, saved conversations, and research materials.</p></div>
-          <div className="library-empty"><div className="library-empty-icon"><FolderOpen size={25}/></div><h2>Your library is ready to take shape.</h2><p>File uploads, saved items, and document organization will appear here when the storage and backend services are implemented.</p><span className="feature-tag">Not connected in preview</span></div>
-          <div className="library-capabilities"><div><BookOpen size={18}/><strong>Saved knowledge</strong><span>Keep useful answers and research together.</span></div><div><FileText size={18}/><strong>Documents</strong><span>Organize and revisit your files.</span></div><div><Layers3 size={18}/><strong>Collections</strong><span>Group related work in one place.</span></div></div>
-        </section>}
-
-        {page === "settings" && <section className="page-scroll settings-page"><div className="page-heading"><div className="eyebrow"><span/> WORKSPACE CONTROL</div><h1>Make it <em>yours.</em></h1><p>Manage your workspace preferences and review what is available in this preview.</p></div>
-          <div className="settings-layout"><nav className="settings-nav">{["General","Appearance","Models","Privacy","Account"].map(tab => <button key={tab} className={settingsTab === tab ? "active" : ""} onClick={() => setSettingsTab(tab)}>{tab}</button>)}</nav>
-            <div className="settings-content"><h2>{settingsTab}</h2>
-              {settingsTab === "General" && <><div className="setting-row"><div><strong>Default model</strong><span>Choose the model selected when starting a new chat.</span></div><span className="setting-value">AétherX · Preview</span></div><div className="setting-row"><div><strong>Default mode</strong><span>Reasoning and research modes are interface controls only.</span></div><span className="setting-value">{mode}</span></div></>}
-              {settingsTab === "Appearance" && <><div className="setting-row"><div><strong>Color theme</strong><span>Dark workspace with a violet accent palette.</span></div><span className="setting-value">Midnight violet</span></div><div className="setting-row"><div><strong>Layout</strong><span>Responsive layout adapts to mobile, tablet, and desktop.</span></div><span className="setting-value">Adaptive</span></div></>}
-              {settingsTab === "Models" && <><div className="setting-row"><div><strong>Available model families</strong><span>AétherX, OpenAI, Anthropic, Google, Kimi, DeepSeek.</span></div><span className="setting-value">6 listed</span></div><div className="setting-row"><div><strong>Provider connections</strong><span>No API credentials or inference endpoints are configured.</span></div><span className="setting-value">Not connected</span></div></>}
-              {settingsTab === "Privacy" && <><div className="setting-row"><div><strong>Preview message handling</strong><span>Messages are held in application memory and are not sent to AI providers.</span></div><span className="setting-value">Session only</span></div><div className="setting-row"><div><strong>External tools</strong><span>No external MCP execution or connected services are active.</span></div><span className="setting-value">Disabled</span></div></>}
-              {settingsTab === "Account" && <><div className="setting-row"><div><strong>Workspace</strong><span>Personal aûXQént AI Studio preview.</span></div><span className="setting-value">Preview</span></div><div className="setting-row"><div><strong>Authentication</strong><span>Account sign-in and user profiles require backend implementation.</span></div><span className="setting-value">Not configured</span></div></>}
-            </div>
-          </div>
-        </section>}
-
-        {page === "chat" && <footer className="composer-area"><div className="composer-wrap">
-          <div className="composer">
-            <textarea ref={textareaRef} value={draft} onChange={e => {setDraft(e.target.value);e.target.style.height = "auto";e.target.style.height = `${Math.min(e.target.scrollHeight,180)}px`;}} onKeyDown={e => {if(e.key === "Enter" && !e.shiftKey){e.preventDefault();sendMessage();}}} placeholder="Message aûXQént…" rows={1} aria-label="Message aûXQént"/>
-            <div className="composer-tools"><div className="composer-left">
-              <div className="popover-anchor" ref={toolsRef}><button className={`tool-button ${toolsOpen ? "tool-active" : ""}`} onClick={() => setToolsOpen(v => !v)} aria-label="Open tools" aria-expanded={toolsOpen}><Plus size={18}/></button>
-                {toolsOpen && <div className="tools-menu"><div className="menu-heading">WORKSPACE TOOLS</div><button disabled><Paperclip size={15}/> Add files <span>Coming later</span></button><button disabled><Globe2 size={15}/> Web research <span>Not connected</span></button><button disabled><Code2 size={15}/> Code execution <span>Not connected</span></button><button disabled><Activity size={15}/> Data analysis <span>Not connected</span></button></div>}
-              </div>
-              <div className="model-picker popover-anchor" ref={modelRef}><button className="model-select" onClick={() => setModelOpen(v => !v)} aria-haspopup="listbox" aria-expanded={modelOpen}><span className={`model-indicator ${selectedModel.tone}`}/>{model}<ChevronDown size={13}/></button>
-                {modelOpen && <div className="model-menu" role="listbox" aria-label="Select a model"><div className="menu-heading">CHOOSE A MODEL</div>{models.map(item => <button key={item.name} role="option" aria-selected={model === item.name} onClick={() => {setModel(item.name);setModelOpen(false);}}><span className={`model-indicator ${item.tone}`}/><span className="model-option-copy"><strong>{item.name}</strong><small>{item.provider}</small></span>{model === item.name && <Check size={14} className="selected-check"/>}</button>)}<p>Provider connections are not active in preview.</p></div>}
-              </div>
-              <div className="mode-picker popover-anchor" ref={modeRef}><button className="mode-select" onClick={() => setModeOpen(v => !v)} aria-expanded={modeOpen}><SlidersHorizontal size={13}/><span>{mode}</span><ChevronDown size={12}/></button>
-                {modeOpen && <div className="mode-menu"><div className="menu-heading">RESPONSE MODE</div>{(["Auto","Reasoning","Research","Fast"] as Mode[]).map(item => <button key={item} className={mode === item ? "chosen" : ""} onClick={() => {setMode(item);setModeOpen(false);}}><span>{item}</span>{mode === item && <Check size={13}/>}</button>)}<p>Mode selection is a UI preference in this preview.</p></div>}
-              </div>
-            </div><div className="composer-right"><button className="tool-button voice-button" disabled title="Voice is not connected yet" aria-label="Voice input unavailable"><AudioLines size={17}/></button><button className="send-button" onClick={() => sendMessage()} disabled={!draft.trim()} aria-label="Send message"><ArrowUp size={18}/></button></div></div>
-          </div>
-          <div className="composer-disclaimer"><Shield size={12}/> Preview mode · Messages stay in this browser session and are not sent to an AI provider.</div>
-        </div><div className="footer-note">aûXQént AI Studio can make mistakes. Verify important information.</div></footer>}
-
-        <button className="help-button" onClick={() => setToast("Help center will be connected in a later phase")} aria-label="Help"><CircleHelp size={17}/></button>
-      </main>
-      {toast && <div className="toast"><Check size={14}/>{toast}</div>}
-    </div>
-  );
+export default function App(){
+ const [chats,setChats]=useState<Chat[]>(initial),[activeId,setActiveId]=useState<number|null>(null),[draft,setDraft]=useState("");
+ const [model,setModel]=useState("AétherX"),[mode,setMode]=useState<Mode>("Chat"),[effort,setEffort]=useState<Effort>("High");
+ const [sidebarOpen,setSidebarOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[searchOpen,setSearchOpen]=useState(false),[query,setQuery]=useState("");
+ const [modelOpen,setModelOpen]=useState(false),[effortOpen,setEffortOpen]=useState(false),[modeOpen,setModeOpen]=useState(false),[plusOpen,setPlusOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false);
+ const [voiceLive,setVoiceLive]=useState(false),[speaking,setSpeaking]=useState(false),[toast,setToast]=useState(""),[page,setPage]=useState<Page>("chat"),[project,setProject]=useState("No project");
+ const [pinned,setPinned]=useState(false),[locked,setLocked]=useState(false),[findOpen,setFindOpen]=useState(false),[findQuery,setFindQuery]=useState("");
+ const inputRef=useRef<HTMLTextAreaElement>(null),pickerRef=useRef<HTMLDivElement>(null),modeRef=useRef<HTMLDivElement>(null),plusRef=useRef<HTMLDivElement>(null),moreRef=useRef<HTMLDivElement>(null);
+ const active=chats.find(c=>c.id===activeId),selected=models.find(m=>m.name===model)??models[0];
+ const filtered=useMemo(()=>chats.filter(c=>c.title.toLowerCase().includes(query.toLowerCase())),[chats,query]);
+ useEffect(()=>{const down=(e:PointerEvent)=>{const t=e.target as Node;if(!pickerRef.current?.contains(t)){setModelOpen(false);setEffortOpen(false)}if(!modeRef.current?.contains(t))setModeOpen(false);if(!plusRef.current?.contains(t))setPlusOpen(false);if(!moreRef.current?.contains(t))setMoreOpen(false)};const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setSearchOpen(true)}if(e.key==="Escape"){setModelOpen(false);setEffortOpen(false);setModeOpen(false);setPlusOpen(false);setMoreOpen(false);setSidebarOpen(false)}};document.addEventListener("pointerdown",down);window.addEventListener("keydown",key);return()=>{document.removeEventListener("pointerdown",down);window.removeEventListener("keydown",key)}},[]);
+ useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(""),2500);return()=>clearTimeout(t)},[toast]);
+ function newChat(){window.speechSynthesis?.cancel();setSpeaking(false);setActiveId(null);setDraft("");setPage("chat");setPinned(false);setLocked(false);setSidebarOpen(false);setTimeout(()=>inputRef.current?.focus(),50)}
+ function send(value=draft){const text=value.trim();if(!text||locked)return;const id=activeId??Date.now(),now=Date.now();const user:Message={id:now,role:"user",text};const answer:Message={id:now+1,role:"assistant",text:"This is the aûXQént AI Studio frontend preview. Your message is displayed locally to demonstrate the conversation interface; it has not been sent to an AI model. Backend inference and provider connections are not enabled yet."};setChats(old=>{const found=old.find(c=>c.id===id);return found?old.map(c=>c.id===id?{...c,title:c.messages.length?c.title:(text.length>36?text.slice(0,36)+"…":text),messages:[...c.messages,user,answer]}:c):[{id,title:text.slice(0,36),messages:[user,answer],pinned,locked,project},...old]});setActiveId(id);setDraft("");if(inputRef.current)inputRef.current.style.height="auto";setPage("chat")}
+ function notify(s:string){setToast(s);setMoreOpen(false)}
+ function copy(s:string){navigator.clipboard?.writeText(s).then(()=>notify("Copied to clipboard")).catch(()=>notify("Clipboard unavailable"))}
+ function speak(s:string){if(!("speechSynthesis"in window)){notify("Text-to-speech is not supported in this browser");return}if(speaking){window.speechSynthesis.cancel();setSpeaking(false);return}const u=new SpeechSynthesisUtterance(s);u.onstart=()=>setSpeaking(true);u.onend=()=>setSpeaking(false);u.onerror=()=>setSpeaking(false);window.speechSynthesis.speak(u)}
+ function selectPage(p:Page){setPage(p);setSidebarOpen(false);setMoreOpen(false)}
+ const action=(label:string)=>{notify(label+" is available in the workspace UI preview");};
+ return <div className={`studio-shell ${collapsed?"is-collapsed":""}`}>
+  <aside className={`sidebar ${sidebarOpen?"sidebar-open":""}`}>
+   <div className="brand-row"><div className="brand-symbol">û</div><div className="brand-name">aûXQént <span>AI Studio</span></div><button className="icon-button sidebar-close" onClick={()=>setSidebarOpen(false)}><X size={17}/></button><button className="brand-search" onClick={()=>{setSearchOpen(v=>!v);setPage("chat")}} aria-label="Search"><Search size={17}/></button></div>
+   {searchOpen&&<div className="search-box"><Search size={14}/><input autoFocus placeholder="Search chats" value={query} onChange={e=>setQuery(e.target.value)}/><button onClick={()=>{setSearchOpen(false);setQuery("")}}><X size={13}/></button></div>}
+   <button className="side-new" onClick={newChat}><SquarePen size={17}/><span>New chat</span><kbd>⌘ K</kbd></button>
+   <nav className="side-nav">{pageItems.map(item=><button key={item.page} className={page===item.page?"active":""} onClick={()=>selectPage(item.page)}><item.icon size={17}/><span>{item.label}</span></button>)}</nav>
+   <div className="history-label">Your chats <button onClick={()=>{setSearchOpen(true);setPage("chat")}} aria-label="Search history"><Search size={14}/></button></div>
+   <div className="chat-list">{filtered.map(c=><button key={c.id} className={`history-item ${activeId===c.id&&page==="chat"?"selected":""}`} onClick={()=>{setActiveId(c.id);setPage("chat");setSidebarOpen(false)}}><MessageSquare size={14}/><span>{c.title}</span>{c.pinned&&<Pin size={11}/>}</button>)}{!filtered.length&&<small className="empty-history">No conversations found</small>}</div>
+   <div className="sidebar-bottom"><button className="side-settings" onClick={()=>selectPage("settings")}><Settings size={17}/><span>Settings</span></button><div className="profile-row"><div className="profile-avatar">X</div><div><strong>Personal workspace</strong><small>Preview environment</small></div><MoreHorizontal size={17}/></div></div>
+  </aside>
+  {sidebarOpen&&<button className="mobile-scrim" onClick={()=>setSidebarOpen(false)} aria-label="Close sidebar"/>}
+  <main className="main-panel">
+   <header className="topbar"><div className="top-left"><button className="icon-button mobile-menu" onClick={()=>setSidebarOpen(true)} aria-label="Open sidebar"><Menu size={20}/></button><button className="icon-button desktop-collapse" onClick={()=>setCollapsed(v=>!v)} aria-label="Toggle sidebar"><PanelLeftClose size={18}/></button><div className="top-title">{page==="chat"?(active?.title??"New chat"):({images:"Images",library:"Library",customize:"Customize",projects:"Projects",scheduled:"Scheduled",plugins:"Plugins",settings:"Settings"} as Record<Page,string>)[page]}</div></div>
+    <div className="top-right"><button className="icon-button top-action" onClick={()=>action("Share")} aria-label="Share"><Share2 size={17}/></button><div className="popover-anchor" ref={moreRef}><button className="icon-button top-action" onClick={()=>setMoreOpen(v=>!v)} aria-label="Chat options"><MoreHorizontal size={20}/></button>{moreOpen&&<div className="chat-menu"><button onClick={()=>action("Share")}><Share2/>Share</button><button onClick={()=>{setPinned(v=>!v);notify(pinned?"Chat unpinned":"Chat pinned")}}><Pin/> {pinned?"Unpin":"Pin"}</button><button onClick={()=>{setLocked(v=>!v);notify(locked?"Chat unlocked":"Chat locked in this session")}}><Lock/>{locked?"Unlock chat":"Lock chat"}</button><button onClick={()=>action("Add to Project")}><FolderPlus/>Add to Project</button><button onClick={()=>selectPage("plugins")}><Plug/>Connectors</button><button onClick={()=>setFindOpen(v=>!v)}><ScanSearch/>Find in Chat</button><button className="danger" onClick={()=>{if(activeId)setChats(old=>old.filter(c=>c.id!==activeId));newChat();notify("Chat deleted from this session")}}><Trash2/>Delete</button></div>}</div><button className="icon-button new-chat-top" onClick={newChat} aria-label="New chat"><SquarePen size={18}/></button></div>
+   </header>
+   {findOpen&&<div className="find-chat"><ScanSearch size={15}/><input placeholder="Find in this chat" value={findQuery} onChange={e=>setFindQuery(e.target.value)}/><span>{active?.messages.filter(m=>m.text.toLowerCase().includes(findQuery.toLowerCase())).length??0} matches</span><button onClick={()=>setFindOpen(false)}><X size={14}/></button></div>}
+   {page==="chat"?<><section className={`conversation ${active?.messages.length?"has-messages":""}`}>
+    {!active?.messages.length?<div className="welcome"><div className="welcome-brand"><div className="brand-symbol large">û</div><span className="glint">✦</span></div><div className="welcome-kicker">YOUR AI WORKSPACE</div><h1>What can we<br/><em>work on today?</em></h1><p>One workspace. Every model. Your next idea starts here.</p><div className="prompt-suggestions"><button onClick={()=>send("Help me research a topic and summarize the findings.")}><Search/>Research and synthesize<span>↗</span></button><button onClick={()=>send("Help me create a clear plan for a project.")}><Layers3/>Plan a project<span>↗</span></button><button onClick={()=>send("Help me write and refine an idea.")}><FileText/>Write and refine<span>↗</span></button><button onClick={()=>send("Help me build and debug a code project.")}><Code2/>Build with code<span>↗</span></button></div></div>:<div className="message-thread">{active.messages.map(m=><div className={`message-row ${m.role}`} key={m.id}>{m.role==="assistant"?<div className="assistant-avatar">û</div>:<div className="user-avatar">Y</div>}<div className="message-content"><div className="message-author">{m.role==="assistant"?"aûXQént":"You"}{m.role==="assistant"&&<span>{model}</span>}</div><p>{m.text}</p>{m.role==="assistant"&&<div className="message-actions"><button onClick={()=>copy(m.text)}><Copy size={14}/></button><button onClick={()=>speak(m.text)} className={speaking?"speaking":""}><Mic size={14}/></button><small>Preview response</small></div>}</div></div>)}</div>}
+   </section>
+   <footer className="composer-area"><div className="composer-wrap">
+    <div className="mode-switcher" ref={modeRef}>{modes.map(m=><button key={m.name} className={mode===m.name?"active":""} onClick={()=>setMode(m.name)} title={m.hint}><m.icon size={14}/><span>{m.name}</span></button>)}</div>
+    <div className="composer"><textarea ref={inputRef} value={draft} disabled={locked} onChange={e=>{setDraft(e.target.value);e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,170)+"px"}} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locked?"This chat is locked":"Message aûXQént…"} rows={1}/>
+     <div className="composer-bottom"><div className="composer-left"><div className="popover-anchor" ref={plusRef}><button className={`plus-button ${plusOpen?"open":""}`} onClick={()=>setPlusOpen(v=>!v)} aria-label="Add attachments"><Plus size={19}/></button>{plusOpen&&<div className="attach-menu"><div className="menu-label">ADD TO YOUR MESSAGE</div><button onClick={()=>action("Camera")}><Camera/>Camera</button><button onClick={()=>action("Photos")}><Image/>Photos</button><button onClick={()=>action("Files")}><Paperclip/>Files</button><div className="menu-divider"/><button onClick={()=>selectPage("plugins")}><Plug/>Plugins</button><button onClick={()=>action("Skills")}><Sparkles/>Skills</button><button onClick={()=>selectPage("projects")}><Folder/>Project</button></div>}</div>
+      <div className="popover-anchor model-anchor" ref={pickerRef}><button className={`model-island ${modelOpen?"active":""}`} onClick={()=>{setModelOpen(v=>!v);setEffortOpen(false)}} aria-expanded={modelOpen}><span className="model-logo-mini">{model==="AétherX"?"AX":selected.mark}</span><span>{model}</span><ChevronDown size={13}/></button>
+       {modelOpen&&<div className="model-panel"><div className="model-panel-head"><span>SELECT MODEL</span><span>{models.length} model families</span></div>{models.map(m=><button className={`model-choice ${model===m.name?"chosen":""}`} key={m.name} onClick={()=>{setModel(m.name);setModelOpen(false)}}><span className="model-logo">{m.mark}</span><span className="model-choice-copy"><strong>{m.name}</strong><small>{m.vendor} · {m.description}</small></span>{model===m.name&&<Check size={15}/>}</button>)}<div className="effort-area"><button className="effort-trigger" onClick={()=>setEffortOpen(v=>!v)}><span><SlidersHorizontal size={14}/> Effort</span><strong>{effort}</strong><ChevronDown size={13}/></button>{effortOpen&&<div className="effort-control"><div className="effort-labels">{efforts.map(x=><button className={effort===x?"chosen":""} key={x} onClick={()=>setEffort(x)}>{x}</button>)}</div><input aria-label="Reasoning effort" type="range" min="0" max="5" step="1" value={efforts.indexOf(effort)} onChange={e=>setEffort(efforts[Number(e.target.value)])}/><div className="effort-help">Controls the requested reasoning budget when supported by a connected model.</div></div>}</div><button className="more-models" onClick={()=>{setPage("discover" as Page);setModelOpen(false)}}>More Models <ChevronRight size={14}/></button></div>}
+      </div>
+     </div><div className="composer-right"><button className={`voice-live ${voiceLive?"active":""}`} onClick={()=>{setVoiceLive(v=>!v);notify(voiceLive?"Live voice mode stopped":"Live voice mode preview started")}} aria-label="Toggle real-time voice"><AudioWaveform size={18}/></button><button className={`mic-button ${speaking?"speaking":""}`} onClick={()=>{if(active?.messages.length)speak(active.messages[active.messages.length-1].text);else notify("Text-to-speech will read the latest assistant response")}} aria-label="Read response aloud"><Mic size={17}/></button><button className="send-button" onClick={()=>send()} disabled={!draft.trim()||locked} aria-label="Send message"><ArrowUp size={19}/></button></div></div>
+    </div><div className="composer-foot"><span><Lock size={11}/> Preview · Messages stay in this browser session</span><span>{mode} · {effort} effort</span></div>
+   </div><div className="footer-note">aûXQént AI Studio · Verify important information.</div></footer>
+   </>:<section className="page-scroll"><div className="page-eyebrow">aûXQént AI STUDIO</div><h1>{({images:"Images",library:"Your Library",customize:"Customize your workspace",projects:"Projects",scheduled:"Scheduled",plugins:"Plugins",settings:"Settings"} as Record<Page,string>)[page]}</h1><p className="page-intro">{({images:"Create and revisit visual work in one place.",library:"Your saved files, conversations, and knowledge.",customize:"Shape your AI workspace and interaction preferences.",projects:"Keep related chats, files, and tasks together.",scheduled:"Review work you plan to run later.",plugins:"Extend your workspace with connected tools and skills.",settings:"Manage your aûXQént AI Studio experience."} as Record<Page,string>)[page]}</p><div className="page-placeholder"><div className="placeholder-icon"><Sparkles size={24}/></div><h2>{page==="plugins"?"Connectors and skills":page==="projects"?"Your projects start here":page==="scheduled"?"No scheduled tasks yet":"A space ready for your work"}</h2><p>This section is part of the frontend workspace structure. Its full storage, integrations, and execution capabilities will be connected in the backend phase.</p><span className="preview-pill">Frontend preview</span></div></section>}
+  </main>{toast&&<div className="toast"><Check size={14}/>{toast}</div>}
+ </div>
 }
