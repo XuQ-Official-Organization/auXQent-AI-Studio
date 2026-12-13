@@ -46,7 +46,7 @@ The frontend is configured for Cloudflare Workers Static Assets:
 - Static output: `./dist`
 - SPA fallback: enabled
 
-The Worker has not been created or deployed yet. Deployment must be explicitly approved. Once approved, the frontend can be published to its `workers.dev` address for preview; no custom domain, backend, provider credentials, or production data are required.
+A preview Worker is deployed at https://auxqent-ai-studio.auxqent.workers.dev/. The preview URL is intended for frontend review only. The deployed standalone preview is being aligned with the GitHub-built React application; the React build is the source of truth for ongoing frontend development.
 
 ## Release status
 
