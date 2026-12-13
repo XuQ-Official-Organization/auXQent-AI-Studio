@@ -41,3 +41,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .attachment-chips button{flex-shrink:0;display:grid;place-items:center;border:0;background:transparent;color:#aaa;padding:1px}
 .voice-live.active svg{animation:waveBars .7s ease-in-out infinite alternate}
 @keyframes waveBars{from{transform:scaleY(.55)}to{transform:scaleY(1.25)}}
+
+
+/* Model availability is explicit: disconnected providers cannot be selected. */
+.model-choice.unavailable{opacity:.58;cursor:not-allowed}
+.model-choice.unavailable:hover{background:transparent}
+.model-status{flex:0 0 auto;border:1px solid #48454d;border-radius:20px;padding:3px 6px;color:#aaa6b0;font-size:7px;white-space:nowrap}
+.model-status.preview{border-color:#65537d;color:#d4baf6;background:#44365055}
+@media(max-width:430px){.model-status{font-size:6px;padding:3px 4px}.model-choice{gap:7px;padding:8px 6px}.model-choice-copy small{font-size:8px}}
