@@ -1,0 +1,46 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
+
+      - name: Upload Cloudflare-ready frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: auxqent-ai-studio-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish preview build to dedicated branch
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p /tmp/auxqent-preview
+          cp -R dist/. /tmp/auxqent-preview/
+          git -C /tmp/auxqent-preview init
+          git -C /tmp/auxqent-preview config user.name "github-actions[bot]"
+          git -C /tmp/auxqent-preview config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C /tmp/auxqent-preview add .
+          git -C /tmp/auxqent-preview commit -m "Publish preview build ${GITHUB_SHA}"
+          git -C /tmp/auxqent-preview remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C /tmp/auxqent-preview push --force origin HEAD:preview-dist
