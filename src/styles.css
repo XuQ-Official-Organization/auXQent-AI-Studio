@@ -49,3 +49,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .model-status{flex:0 0 auto;border:1px solid #48454d;border-radius:20px;padding:3px 6px;color:#aaa6b0;font-size:7px;white-space:nowrap}
 .model-status.preview{border-color:#65537d;color:#d4baf6;background:#44365055}
 @media(max-width:430px){.model-status{font-size:6px;padding:3px 4px}.model-choice{gap:7px;padding:8px 6px}.model-choice-copy small{font-size:8px}}
+
+
+/* Projects workspace: local-first organization surface */
+.project-create{display:flex;align-items:center;gap:10px;margin:28px 0 22px;padding:9px 10px;border:1px solid #45414c;border-radius:13px;background:#1b1a1f;color:#cbb8e8}
+.project-create>svg{flex:0 0 auto}
+.project-create input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#f0edf4;font:500 12px Manrope}
+.project-create input::placeholder{color:#77747f}
+.project-create button,.project-open{border:1px solid #65547a;border-radius:9px;background:#3b3048;color:#e8dcf8;padding:9px 12px;font-size:10px;font-weight:650;white-space:nowrap}
+.project-create button:disabled{opacity:.45;cursor:not-allowed}
+.project-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.project-card{min-width:0;border:1px solid #37353d;border-radius:14px;background:#1a191d;padding:15px}
+.project-card-head{display:flex;align-items:center;gap:10px;min-width:0}
+.project-icon{width:37px;height:37px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #51445f;border-radius:11px;background:#30283a;color:#d4bdf2}
+.project-card-title{min-width:0;flex:1}
+.project-card-title h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 4px;font:650 13px Manrope;color:#f0edf4}
+.project-card-title small{font-size:9px;color:#92909a}
+.project-open{padding:7px 10px}
+.project-chat-list{display:grid;gap:3px;margin-top:13px;padding-top:10px;border-top:1px solid #343139}
+.project-chat-list button{display:flex;align-items:center;gap:8px;min-width:0;border:0;border-radius:7px;background:transparent;color:#c8c4ce;text-align:left;padding:8px 5px;font-size:10px}
+.project-chat-list button:hover{background:#29262f}
+.project-chat-list button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-chat-list button svg:first-child{color:#a99abf;flex:0 0 auto}
+.project-chat-list button svg:last-child{color:#77727f;flex:0 0 auto}
+.project-empty{margin:13px 0 1px;color:#8e8b96;font-size:10px;line-height:1.6}
+@media(max-width:760px){.project-list{grid-template-columns:1fr}.project-create{gap:7px;padding:8px}.project-create input{font-size:11px}.project-create button{padding:9px 8px;font-size:9px}}
