@@ -37,6 +37,17 @@ This phase implements the frontend only. It does not connect to model APIs, pers
 
 Never commit API keys, access tokens, private model weights, private datasets, or production credentials. Configure future secrets only through approved secret-management workflows.
 
+## Cloudflare Workers preview
+
+The frontend is configured for Cloudflare Workers Static Assets:
+
+- Worker name: `auxqent-ai-studio`
+- Build command: `npm run build`
+- Static output: `./dist`
+- SPA fallback: enabled
+
+The Worker has not been created or deployed yet. Deployment must be explicitly approved. Once approved, the frontend can be published to its `workers.dev` address for preview; no custom domain, backend, provider credentials, or production data are required.
+
 ## Release status
 
 Frontend foundation in active development. Not a production release.
