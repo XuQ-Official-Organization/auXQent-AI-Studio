@@ -1,9 +1,10 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp, AudioWaveform, CalendarClock, Camera, Check, ChevronDown, ChevronRight,
   Code2, Copy, FileText, Folder, FolderPlus, Image, Layers3, Library, Lock, Menu,
   MessageSquare, Mic, MoreHorizontal, Palette, Paperclip, Pin, Plug, Plus,
   PanelLeftClose, ScanSearch, Search, Settings, Share2, SlidersHorizontal, Sparkles,
-  SquarePen, Trash2, X
+  SquarePen, Trash2, X, Zap
 } from "lucide-react";
 
 type Message={id:number;role:"user"|"assistant";text:string};
