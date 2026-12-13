@@ -46,8 +46,8 @@ The frontend is configured for Cloudflare Workers Static Assets:
 - Static output: `./dist`
 - SPA fallback: enabled
 
-A preview Worker is deployed at https://auxqent-ai-studio.auxqent.workers.dev/. The preview URL is intended for frontend review only. The deployed standalone preview is being aligned with the GitHub-built React application; the React build is the source of truth for ongoing frontend development.
+A preview Worker is deployed at https://auxqent-ai-studio.auxqent.workers.dev/. GitHub Actions type-checks and builds the React application, publishes the generated static assets to the dedicated `preview-dist` branch, and the preview Worker serves those exact build outputs. The preview URL is for frontend review only.
 
 ## Release status
 
-Frontend foundation in active development. Not a production release.
+Unified frontend preview deployed. This is not a production release and does not include a live AI backend, provider credentials, server-side persistence, or external tool execution.
