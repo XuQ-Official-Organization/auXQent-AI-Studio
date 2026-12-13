@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowDown, ArrowUp, AudioLines, ChevronDown, CircleHelp, Command,
-  Compass, FileText, Globe2, Menu, MessageSquarePlus, MoreHorizontal,
-  Paperclip, PanelLeftClose, Plus, Search, Settings2, ShieldCheck,
+  ArrowUp, AudioLines, ChevronDown, CircleHelp,
+  Compass, FileText, Menu, MessageSquarePlus, MoreHorizontal,
+  Paperclip, PanelLeftClose, Search, Settings2, ShieldCheck,
   Sparkles, X
 } from "lucide-react";
 
 type Message = { id: number; role: "user" | "assistant"; text: string };
 type Chat = { id: number; title: string; messages: Message[] };
 
+const TITLE_LIMIT = 30;
 const starterPrompts = [
   { icon: "✦", title: "Plan something", text: "Help me turn an idea into a clear plan." },
   { icon: "⌘", title: "Write with me", text: "Draft, rewrite, or improve a piece of writing." },
@@ -47,7 +48,7 @@ export default function App() {
     const text = value.trim();
     if (!text) return;
     const id = activeId ?? Date.now();
-    const firstTitle = text.length >  thirty ? text.slice(0, 30) + "…" : text;
+    const firstTitle = text.length > TITLE_LIMIT ? text.slice(0, TITLE_LIMIT) + "…" : text;
     const userMessage: Message = { id: Date.now(), role: "user", text };
     const assistantMessage: Message = {
       id: Date.now() + 1,
@@ -78,7 +79,7 @@ export default function App() {
         </div>
         <button className="new-chat" onClick={newChat}><MessageSquarePlus size={17}/> <span>New chat</span><kbd>⌘ K</kbd></button>
         <button className="side-action" onClick={() => setSearchOpen(v => !v)}><Search size={17}/> Search chats</button>
-        {searchOpen && <input className="search-input" autoFocus placeholder="Search conversations…" value={query} onChange={e => setQuery(e.target.value)}/>} 
+        {searchOpen && <input className="search-input" autoFocus placeholder="Search conversations…" value={query} onChange={e => setQuery(e.target.value)}/>}
         <div className="side-label">WORKSPACE</div>
         <button className="side-action"><Compass size={17}/> Explore</button>
         <button className="side-action"><FileText size={17}/> Library <span className="soon">Soon</span></button>
@@ -148,5 +149,3 @@ export default function App() {
     </div>
   );
 }
-
-const thirty = 30;
