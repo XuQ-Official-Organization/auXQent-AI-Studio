@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, ArrowDown, ArrowUp, AudioLines, BookOpen, Check, ChevronDown,
-  ChevronLeft, ChevronRight, CircleHelp, Code2, Compass, Copy, FileText,
+  Activity, ArrowUp, AudioLines, BookOpen, Check, ChevronDown,
+  ChevronRight, CircleHelp, Code2, Compass, Copy, FileText,
   FolderOpen, Globe2, Layers3, Library, Menu, MessageSquare, MessageSquarePlus,
   MoreHorizontal, Paperclip, PanelLeftClose, Plus, Search, Settings2, Shield,
-  SlidersHorizontal, Sparkles, SquarePen, Trash2, X, Zap
+  SlidersHorizontal, Sparkles, SquarePen, Trash2, X
 } from "lucide-react";
 
 type Message = { id: number; role: "user" | "assistant"; text: string };
