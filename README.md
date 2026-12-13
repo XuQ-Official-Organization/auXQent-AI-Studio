@@ -1,17 +1,20 @@
 # aûXQént AI Studio
 
-**aûXQént AI Studio** is the personal AI application and workspace. It is designed to bring multiple AI models and providers into one coherent experience.
+**aûXQént AI Studio** is the AI application and multi-model workspace under XûQ. **AétherX** is a separate model project that can be selected inside the Studio; it is not the application name.
 
-AétherX is a separate AI model project. It is one model that may be selected inside aûXQént AI Studio; it is not the name of the whole application.
+## Frontend workspace
 
-## Current phase: frontend only
+The current frontend direction combines a focused conversation workspace with document-first typography, a compact model switcher, and responsive productivity navigation.
 
-- Responsive chat workspace for desktop, tablet, and mobile
-- Conversation list, new chat, and local search
-- Model selector UI for AétherX and additional provider families
-- Prompt starters and message composer
-- Accessible controls and responsive navigation
-- Preview mode that clearly discloses that no AI backend is connected
+- Official aûXQént brand mark and wordmark sourced from this repository.
+- Official AétherX model mark sourced from the separate `XuQ-Official-Organization/AetherX` repository.
+- Sidebar: Images, Library, Customize, Projects, Scheduled, Plugins, chat history, and Settings.
+- Chat modes: Chat, Task, Code, and Automation.
+- Composer: attachment menu for Camera, Photos, Files, Plugins, Skills, and Project.
+- Model Dynamic Island: model-family list, descriptions, reasoning-effort selector (Low, Medium, High, Extra, Max, Ultra), and More Models.
+- Chat actions: Share, Pin, Lock Chat, Add to Project, Connectors, Find in Chat, and Delete.
+- Voice controls: browser text-to-speech playback and a live-voice interaction preview.
+- Responsive layouts for mobile, tablet, and desktop.
 
 ## Development
 
@@ -20,34 +23,23 @@ Requirements: Node.js 22+
 ```bash
 npm install
 npm run dev
-```
-
-Build and type-check:
-
-```bash
 npm run typecheck
 npm run build
 ```
 
-## Scope boundary
+## Frontend-only boundary
 
-This phase implements the frontend only. It does not connect to model APIs, persist conversations to a server, configure credentials, or execute tools. Messages entered in preview mode are held in application memory and are not sent to an external provider.
-
-## Security
-
-Never commit API keys, access tokens, private model weights, private datasets, or production credentials. Configure future secrets only through approved secret-management workflows.
+This is still a frontend preview. The chat controls and workspace navigation demonstrate the intended product experience; they do not imply that AI inference, file uploads, image capture, provider APIs, persistent storage, projects, scheduling, connectors, skills, or external tool execution are active. Text-to-speech uses the browser speech synthesis API. Live voice remains a UI preview and does not stream audio to a model. Messages are not sent to external AI providers.
 
 ## Cloudflare Workers preview
 
-The frontend is configured for Cloudflare Workers Static Assets:
-
-- Worker name: `auxqent-ai-studio`
+- Worker: `auxqent-ai-studio`
+- Preview: https://auxqent-ai-studio.auxqent.workers.dev/
 - Build command: `npm run build`
 - Static output: `./dist`
-- SPA fallback: enabled
 
-A preview Worker is deployed at https://auxqent-ai-studio.auxqent.workers.dev/. GitHub Actions type-checks and builds the React application, publishes the generated static assets to the dedicated `preview-dist` branch, and the preview Worker serves those exact build outputs. The preview URL is for frontend review only.
+GitHub Actions type-checks and builds the React frontend, uploads the build artifact, and publishes the generated static files to the dedicated `preview-dist` branch. The preview Worker serves that branch's build output.
 
-## Release status
+## Security and release
 
-Unified frontend preview deployed. This is not a production release and does not include a live AI backend, provider credentials, server-side persistence, or external tool execution.
+No API keys, provider credentials, private model weights, or private datasets belong in this public repository. This preview does not enable paid AI, modify production data, or activate external MCP execution. A frontend preview deployment is not a production release.
