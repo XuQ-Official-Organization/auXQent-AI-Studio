@@ -3,7 +3,7 @@ import {
   ArrowUp, AudioWaveform, CalendarClock, Camera, Check, ChevronDown, ChevronRight,
   Code2, Copy, FileText, Folder, FolderPlus, Image, Layers3, Library, Lock, Menu,
   MessageSquare, Mic, MoreHorizontal, Palette, Paperclip, Pin, Plug, Plus,
-  PanelLeftClose, ScanSearch, Search, Settings, Share2, SlidersHorizontal, Sparkles,
+  ScanSearch, Search, Settings, Share2, SlidersHorizontal, Sparkles,
   SquarePen, Trash2, X, Zap
 } from "lucide-react";
 
