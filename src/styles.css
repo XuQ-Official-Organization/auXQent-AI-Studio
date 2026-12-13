@@ -31,3 +31,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .model-logo-mini.image-logo{object-fit:cover;mix-blend-mode:screen;background:#050505}
 .model-logo.image-logo{object-fit:cover;mix-blend-mode:screen;background:#050505}
 @media(max-width:760px){.brand-wordmark{width:125px;height:36px}.brand-product-label{font-size:9px}.welcome-brand{width:165px;height:52px}.welcome-logo{width:165px;height:52px}}
+
+
+/* Functional composer attachments and live dictation feedback */
+.attachment-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 9px}
+.attachment-chips>span{max-width:220px;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid #48434f;border-radius:8px;background:#29262f;padding:6px 8px;color:#d9d1e4;font-size:9px}
+.attachment-chips>span>svg{flex-shrink:0;color:#c4afea}
+.attachment-chips>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chips button{flex-shrink:0;display:grid;place-items:center;border:0;background:transparent;color:#aaa;padding:1px}
+.voice-live.active svg{animation:waveBars .7s ease-in-out infinite alternate}
+@keyframes waveBars{from{transform:scaleY(.55)}to{transform:scaleY(1.25)}}
